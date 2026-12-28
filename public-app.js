@@ -19,9 +19,9 @@ function home(){
   $('#standardCount').textContent=standardState.files.length+' 份'
   $('#ruleCount').textContent=standardState.ruleCount+' 项'
   $('#activeRules').textContent=standardState.ruleCount
-  $('#standardList').replaceChildren(...standardState.files.map(f=>{const p=document.createElement('p');if(f.url){const link=document.createElement('a');link.href=f.url;link.target='_blank';link.rel='noopener';link.textContent=f.name+' ↗';p.append(link);p.append(' · 已内置规范')}else{p.textContent=f.name+' · 自定义规则示例 · '+f.candidateClauses.length+' 条候选'}return p}))
+  $('#standardList').replaceChildren(...standardState.files.map(f=>{const p=document.createElement('p');if(f.url){const link=document.createElement('a');link.href=f.url;link.target='_blank';link.rel='noopener';link.textContent=f.name+' ↗';p.append(link);p.append(' · 已内置规范')}else{p.textContent=f.name+' · '+f.candidateClauses.length+' 条候选'}return p}))
   $('#standardStatus').textContent=standardState.mode==='bundled'?'已选择现有标准。可以开始审核。':standardState.rules.length?'已确认 '+standardState.rules.length+' 项页面要求，可以仅对这些项目审核。':standardState.files.length?'已提取候选条款，请对照原文件确认要求。':'请上传格式文件或选择已有标准。'
-  $('#scopeText').textContent=standardState.mode==='bundled'?'已加载真实742条规则库；公开演示不运行完整Word后端，未检查规则保持待核。':standardState.rules.length?'仅检查已确认的页面设置，不代表整篇论文符合学校标准。':'新标准需确认后才能执行审核。'
+  $('#scopeText').textContent=standardState.mode==='bundled'?'已加载742条真实规则；在线版支持部分页面规则，其余待核。完整处理使用本地版。':standardState.rules.length?'仅检查已确认的页面设置，不代表整篇论文符合学校标准。':'新标准需确认后才能执行审核。'
   const clauses=standardState.files.flatMap(file=>file.candidateClauses.map(clause=>({file,clause})))
   $('#ruleEditor').hidden=!clauses.length||standardState.mode==='bundled'
   const choice=$('#clauseChoice');choice.replaceChildren(...clauses.map((entry,i)=>{const option=document.createElement('option');option.value=i;option.textContent=entry.file.name+' 第'+entry.clause.line+'行 · '+entry.clause.text.slice(0,65);return option}))
@@ -73,8 +73,8 @@ function home(){
   $('#clearWord').hidden=!word;$('#clearWord').disabled=busy
   $('#legacy').hidden=!legacy
   $('#autoLabel').hidden=true;$('#auto').disabled=busy;$('#run').disabled=!['bundled','custom'].includes(standardState.mode)||!word||busy||!!legacy&&!$('#trusted').checked;$('#run').textContent=busy?'正在核对，请稍候…':'开始审核　→'
-  $('#wn').textContent=word?.name||'点击载入合成论文（不上传）'
-  $('#ws').textContent=word?'预置合成数据 · 点击切换':'公开演示不读取任何真实论文'
+  $('#wn').textContent=word?.name||'请上传毕业论文（DOCX）'
+  $('#ws').textContent=word?'已在本机选择 · 点击更换':'文件仅在本机浏览器内读取，不上传服务器'
   $('#pn').textContent=pdf?pdf.name+' · '+(pdf.size/1048576).toFixed(1)+' MB':'添加同版 PDF';$('#remove').hidden=!pdf
  }
  function take(files){
@@ -126,14 +126,14 @@ function home(){
  const sampleStandard=()=>new File(['SYNTHETIC ONLY'],'合成标准.docx',{type:'application/octet-stream'})
  const fakeLoad=async e=>{e?.preventDefault();await takeStandards([sampleStandard()]);if($('#ruleEditor')&&!$('#ruleEditor').hidden){$('#expectedMm').value=210;$('#propertyChoice').value='page.widthMm'}}
  const fakeTake=e=>{e?.preventDefault();take([demoSample()]);$('#ws').textContent='两个合成分节：上边距30、35 mm'}
- standardInput.type='button';$('#word').type='button';$('#pdf').type='button'
- const chooseOfficial=e=>{e?.preventDefault();$('#chooseBundled').click()};standardDrop.onclick=chooseOfficial;standardDrop.ondrop=chooseOfficial;standardDrop.onkeydown=e=>{if(['Enter',' '].includes(e.key))chooseOfficial(e)}
- drop.onclick=fakeTake;drop.ondrop=fakeTake;drop.onkeydown=e=>{if(['Enter',' '].includes(e.key))fakeTake(e)}
- $('#pdfpick').onclick=e=>{e.preventDefault();$('#error').textContent='公开演示不读取个人PDF；完整PDF排版核对在本地版运行。'}
+ standardInput.type='file';standardInput.accept='.docx,.pdf';$('#word').type='file';$('#word').accept='.docx';$('#pdf').type='button'
+ // 原始官方标准选择、拖放及键盘动作均保留。浏览器转换只在本机内存执行。
+ const sampleBtn=document.createElement('button');sampleBtn.type='button';sampleBtn.textContent='载入示例论文';sampleBtn.onclick=fakeTake;drop.after(sampleBtn)
+ $('#pdfpick').onclick=e=>{e.preventDefault();$('#error').textContent='PDF排版核对在本地版运行，在线版仅检测DOCX页面参数。'}
  $('#pdfpick').onkeydown=e=>{e.preventDefault()}
  $('#clauseChoice').onchange=()=>{const v=Number($('#clauseChoice').value);const p=['page.widthMm','page.heightMm','page.marginTopMm','page.marginBottomMm'][v];if(p){$('#propertyChoice').value=p;$('#expectedMm').value=[210,297,30,25][v]}}
  const b=$('#chooseBundled');b.textContent='选择已有产品设计标准（742项）';const custom=document.createElement('button');custom.id='customDemo';custom.textContent='体验自定义规则';custom.onclick=fakeLoad;b.after(custom)
- const banner=document.createElement('p');banner.className='fine';banner.textContent='公开静态交互演示：保留校样 V2.0 真实页面结构与742项规则；仅模拟流程及合成数据。核心Word/PDF后端仍在本机，不读取真实文件。'
+ const banner=document.createElement('p');banner.className='fine';banner.textContent='在线版说明：DOCX文件仅在浏览器内存解析，页面尺寸与上下边距可检测；完整Word/PDF审核和修订需本地版。'
  main.insertBefore(banner,main.firstChild)
  showStandard();sync()
 
